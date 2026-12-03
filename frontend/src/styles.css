@@ -70,3 +70,4 @@ th, td { text-align: left; padding: 8px 12px; border-bottom: 1px solid var(--bor
   .tasks li { flex-wrap: wrap; }
   .acts { width: 100%; padding-left: 34px; }
 }
+.foot { max-width: 820px; margin: 0 auto; padding: 0 16px 32px; color: var(--muted); font-size: .85rem; }

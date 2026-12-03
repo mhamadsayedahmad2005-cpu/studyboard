@@ -36,6 +36,7 @@ function Layout() {
         </div>
       </header>
       <main className="page"><Outlet /></main>
+      <footer className="foot">StudyBoard v1.1</footer>
     </>
   );
 }
