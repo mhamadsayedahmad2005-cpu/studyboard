@@ -1,3 +1,17 @@
+# StudyBoard
+
+A study-task tracker built with React, Express and PostgreSQL. It is containerized with Docker and deployed on AWS and Kubernetes.
+
+## Architecture
+
+Browser -> nginx (frontend container: serves the React build and proxies /api) -> Express API (backend container, port 4000) -> PostgreSQL (database container with a persistent volume).
+
+## Features
+
+- Sign up and sign in (bcrypt password hashing, JWT in an httpOnly cookie)
+- Task list with add, edit, complete, delete, filter and search
+- Progress page with per-course statistics
+
 # Auth SPA: React + Express + Postgres
 
 Sign up, sign in, and a protected page. Passwords are hashed with bcrypt, the session is a JWT in an httpOnly cookie, and all SQL is parameterized.
