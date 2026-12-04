@@ -1,0 +1,72 @@
+# Persistent storage: a request for 1Gi of disk that survives pod restarts
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: db-data
+  namespace: m2-project
+spec:
+  accessModes:
+    - ReadWriteOnce
+  resources:
+    requests:
+      storage: 1Gi
+---
+# The Postgres pod. One replica only: a database must not be scaled like a web server.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: db
+  namespace: m2-project
+  labels:
+    app: db
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app: db
+  template:
+    metadata:
+      labels:
+        app: db
+    spec:
+      containers:
+        - name: postgres
+          image: postgres:16-alpine
+          ports:
+            - containerPort: 5432
+          env:
+            - name: POSTGRES_USER
+              value: app
+            - name: POSTGRES_PASSWORD
+              value: devpass123
+            - name: POSTGRES_DB
+              value: appdb
+            - name: PGDATA
+              value: /var/lib/postgresql/data/pgdata
+          readinessProbe:
+            exec:
+              command: ["pg_isready", "-U", "app", "-d", "appdb"]
+            initialDelaySeconds: 5
+            periodSeconds: 5
+          volumeMounts:
+            - name: data
+              mountPath: /var/lib/postgresql/data
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: db-data
+---
+# A stable name (db) and address for the database inside the cluster
+apiVersion: v1
+kind: Service
+metadata:
+  name: db
+  namespace: m2-project
+spec:
+  selector:
+    app: db
+  ports:
+    - port: 5432
+      targetPort: 5432
