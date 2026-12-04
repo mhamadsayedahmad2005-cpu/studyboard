@@ -1,0 +1,11 @@
+# Non-sensitive settings, shared by the backend and the database
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: app-config
+  namespace: m2-project
+data:
+  PGHOST: db
+  PGUSER: app
+  PGDATABASE: appdb
+  COOKIE_SECURE: "false"
