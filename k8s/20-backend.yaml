@@ -6,7 +6,7 @@ metadata:
   labels:
     app: backend
 spec:
-  replicas: 3
+  replicas: 2
   selector:
     matchLabels:
       app: backend
@@ -26,19 +26,23 @@ spec:
           image: mhamaddsa/auth-app:studyboard-backend-1.0
           ports:
             - containerPort: 4000
+          # Every key in the ConfigMap becomes an environment variable
+          # (PGHOST, PGUSER, PGDATABASE, COOKIE_SECURE)
+          envFrom:
+            - configMapRef:
+                name: app-config
+          # Sensitive values come from the Secret, one key at a time
           env:
-            - name: PGHOST
-              value: db
-            - name: PGUSER
-              value: app
             - name: PGPASSWORD
-              value: devpass123
-            - name: PGDATABASE
-              value: appdb
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: PGPASSWORD
             - name: JWT_SECRET
-              value: demo-jwt-secret-change-me-0123456789abcdef0123456789
-            - name: COOKIE_SECURE
-              value: "false"
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: JWT_SECRET
           readinessProbe:
             httpGet:
               path: /api/health

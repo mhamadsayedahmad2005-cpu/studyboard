@@ -38,16 +38,25 @@ spec:
             - containerPort: 5432
           env:
             - name: POSTGRES_USER
-              value: app
-            - name: POSTGRES_PASSWORD
-              value: devpass123
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: PGUSER
             - name: POSTGRES_DB
-              value: appdb
+              valueFrom:
+                configMapKeyRef:
+                  name: app-config
+                  key: PGDATABASE
+            - name: POSTGRES_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: app-secret
+                  key: PGPASSWORD
             - name: PGDATA
               value: /var/lib/postgresql/data/pgdata
           readinessProbe:
             exec:
-              command: ["pg_isready", "-U", "app", "-d", "appdb"]
+              command: ["sh", "-c", "pg_isready -U $POSTGRES_USER -d $POSTGRES_DB"]
             initialDelaySeconds: 5
             periodSeconds: 5
           volumeMounts:
