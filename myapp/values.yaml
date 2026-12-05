@@ -1,0 +1,41 @@
+# Images (loaded into minikube beforehand, so IfNotPresent avoids Docker Hub)
+frontend:
+  image: mhamaddsa/auth-app
+  tag: studyboard-frontend-1.0
+  replicas: 2
+  port: 80
+backend:
+  image: mhamaddsa/auth-app
+  tag: studyboard-backend-1.0
+  replicas: 2
+  port: 4000
+db:
+  image: postgres
+  tag: 16-alpine
+  port: 5432
+  storage: 1Gi
+  # K3s only: set runAsUser etc. here (see k8s/k3s/10-database-k3s.yaml)
+  podSecurityContext: {}       # K3s: runAsUser/runAsGroup/fsGroup 70
+  containerSecurityContext: {}   # K3s: AppArmor/seccomp Unconfined
+imagePullPolicy: IfNotPresent
+imagePullSecretName: ""
+
+# Non-secret settings -> ConfigMap
+config:
+  PGHOST: db
+  PGUSER: app
+  PGDATABASE: appdb
+  COOKIE_SECURE: "false"
+
+# Secret values -> Secret. Leave empty here, pass with --set at install time
+secret:
+  PGPASSWORD: ""
+  JWT_SECRET: ""
+
+ingress:
+  enabled: true
+  className: nginx
+  host: studyboard-helm.local
+
+
+initImage: busybox:1.36

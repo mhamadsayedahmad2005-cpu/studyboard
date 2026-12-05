@@ -1,0 +1,12 @@
+StudyBoard release "{{ .Release.Name }}" installed in namespace "{{ .Release.Namespace }}".
+
+Check the pods:
+  kubectl get pods -n {{ .Release.Namespace }}
+
+Open the app with a port-forward:
+  kubectl port-forward -n {{ .Release.Namespace }} svc/frontend 8084:{{ .Values.frontend.port }}
+  then browse to http://localhost:8084
+{{- if .Values.ingress.enabled }}
+
+Ingress host: {{ .Values.ingress.host }} (class {{ .Values.ingress.className }})
+{{- end }}
