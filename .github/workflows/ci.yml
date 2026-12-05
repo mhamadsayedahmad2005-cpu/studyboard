@@ -1,0 +1,76 @@
+name: ci-cd
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]
+  workflow_dispatch:
+
+env:
+  IMAGE: mhamaddsa/auth-app
+
+jobs:
+  build-push:
+    runs-on: ubuntu-latest
+    outputs:
+      tag: ${{ steps.vars.outputs.tag }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: vars
+        run: echo "tag=ci-${GITHUB_SHA::7}" >> "$GITHUB_OUTPUT"
+      - uses: docker/setup-buildx-action@v3
+      - uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build and push frontend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./frontend
+          push: true
+          tags: ${{ env.IMAGE }}:studyboard-frontend-${{ steps.vars.outputs.tag }}
+      - name: Build and push backend
+        uses: docker/build-push-action@v6
+        with:
+          context: ./backend
+          push: true
+          tags: ${{ env.IMAGE }}:studyboard-backend-${{ steps.vars.outputs.tag }}
+
+  deploy-test:
+    needs: build-push
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: azure/setup-helm@v4
+      - uses: helm/kind-action@v1
+        with:
+          cluster_name: ci
+      - name: Helm lint
+        run: helm lint myapp --set secret.PGPASSWORD=ci --set secret.JWT_SECRET=ci
+      - name: Pull and load images into kind
+        run: |
+          echo "${{ secrets.DOCKERHUB_TOKEN }}" | docker login -u "${{ secrets.DOCKERHUB_USERNAME }}" --password-stdin
+          for img in studyboard-frontend studyboard-backend; do
+            docker pull ${{ env.IMAGE }}:$img-${{ needs.build-push.outputs.tag }}
+            kind load docker-image ${{ env.IMAGE }}:$img-${{ needs.build-push.outputs.tag }} --name ci
+          done
+      - name: Helm install
+        run: |
+          helm install studyboard myapp -n ci --create-namespace \
+            --set secret.PGPASSWORD=ci-password \
+            --set secret.JWT_SECRET=$(openssl rand -hex 32) \
+            --set frontend.tag=studyboard-frontend-${{ needs.build-push.outputs.tag }} \
+            --set backend.tag=studyboard-backend-${{ needs.build-push.outputs.tag }} \
+            --set ingress.enabled=false \
+            --wait --timeout 300s
+      - name: Smoke test
+        run: |
+          kubectl -n ci port-forward svc/backend 4000:4000 &
+          sleep 5
+          curl -sf http://localhost:4000/api/health
+      - name: Show state on failure
+        if: failure()
+        run: |
+          kubectl get pods -n ci
+          kubectl describe pods -n ci | tail -60
