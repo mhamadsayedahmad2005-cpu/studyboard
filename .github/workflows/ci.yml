@@ -55,8 +55,6 @@ jobs:
             docker pull ${{ env.IMAGE }}:$img-${{ needs.build-push.outputs.tag }}
             kind load docker-image ${{ env.IMAGE }}:$img-${{ needs.build-push.outputs.tag }} --name ci
           done
-          docker pull postgres:16-alpine && kind load docker-image postgres:16-alpine --name ci
-          docker pull busybox:1.36 && kind load docker-image busybox:1.36 --name ci
       - name: Helm install
         run: |
           helm install studyboard myapp -n ci --create-namespace \
